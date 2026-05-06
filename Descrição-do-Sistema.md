@@ -431,30 +431,3 @@ Os embeddings serão gerados a partir de:
 ```text
 Título + Resumo + Palavras-chave
 ```
-
----
-
-## Estratégia Analítica
-
-Estrutura dimensional:
-
-| Dimensão        | Finalidade             |
-| --------------- | ---------------------- |
-| DimPesquisador  | Dados do pesquisador   |
-| DimTempo        | Ano e Quadrienal       |
-| DimTipoProducao | Categoria              |
-| FatoProducoes   | Métricas quantitativas |
-
----
-
-## Possíveis Evoluções Futuras
-
-* RAG (Retrieval Augmented Generation);
-* Chatbot científico;
-* Integração ORCID;
-* Integração Scopus;
-* Recomendação de pesquisadores;
-* Ranking de competências;
-* Dashboard em tempo real;
-* Cache Redis;
-* ElasticSearch híbrido.
