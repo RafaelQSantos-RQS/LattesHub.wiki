@@ -1,3 +1,17 @@
+## Antes de seguir com os steps abaixo, atente-se a essa observação
+
+Se o banco já estiver funcionando, os únicos comandos que você precisará rodar no CLI da sua máquina após a instalação do supabase são:
+
+```bash
+supabase start
+
+# Geralmente o start já aplica as migrations, mas por garantia
+supabase db reset
+
+```
+
+
+
 ## Instalar o supabase no windows via powershell
 
 ```powershell
