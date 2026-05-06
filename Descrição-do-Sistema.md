@@ -1,0 +1,460 @@
+## Visão Geral
+
+O sistema proposto consiste em uma plataforma inteligente de busca e análise de produções científicas de pesquisadores a partir dos dados do Currículo Lattes, utilizando técnicas de:
+
+* Full-Text Search (FTS) com PostgreSQL;
+* Busca Semântica baseada em embeddings vetoriais;
+* Modelos de Linguagem (LLMs);
+* ETL automatizado;
+* APIs REST;
+* Visualização analítica em Power BI.
+
+O sistema terá como principal objetivo permitir que usuários realizem pesquisas avançadas sobre produções científicas, pesquisadores, áreas de atuação e eventos acadêmicos, utilizando tanto buscas literais quanto buscas semânticas baseadas em Inteligência Artificial Generativa.
+
+---
+
+## Problema Resolvido
+
+O projeto transforma os XMLs em:
+
+* Banco relacional estruturado;
+* Banco vetorial para IA;
+* APIs reutilizáveis;
+* Dashboards analíticos;
+* Interface moderna de consulta.
+
+---
+
+## Objetivos do Sistema
+
+### Objetivos Funcionais
+
+* Importar XMLs do Lattes;
+* Extrair dados relevantes;
+* Persistir dados estruturados;
+* Gerar embeddings vetoriais;
+* Permitir busca textual;
+* Permitir busca semântica;
+* Expor API REST;
+* Disponibilizar interface web;
+* Exportar dados para BI.
+
+### Objetivos Não Funcionais
+
+* Arquitetura modular;
+* Facilidade de manutenção;
+* Performance em consultas;
+* Compatibilidade com Docker;
+* Suporte à evolução futura.
+
+# 2. Especificação de Requisitos
+
+# Histórias do Usuário
+
+| ID   | História do Usuário                                                       | Critérios de Aceitação                                                   |
+| ---- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| US01 | Como administrador, desejo importar XMLs do Lattes para popular o sistema | O sistema deve processar XMLs válidos e persistir os dados no PostgreSQL |
+| US02 | Como usuário, desejo pesquisar produções pelo título                      | O sistema deve retornar produções relevantes usando Full-Text Search     |
+| US03 | Como usuário, desejo realizar buscas semânticas                           | O sistema deve retornar conteúdos semanticamente similares               |
+| US04 | Como usuário, desejo visualizar informações do pesquisador                | O sistema deve apresentar dados cadastrais e produções associadas        |
+| US05 | Como usuário, desejo filtrar resultados por tipo de produção              | O sistema deve permitir filtros como Artigos, Eventos e Livros           |
+| US06 | Como administrador, desejo gerar embeddings automaticamente               | O sistema deve criar e armazenar vetores no pgvector                     |
+| US07 | Como analista, desejo exportar dados analíticos em CSV                    | O sistema deve gerar arquivos CSV multidimensionais                      |
+| US08 | Como gestor, desejo visualizar dashboards no Power BI                     | O CSV deve possuir estrutura dimensional adequada                        |
+| US09 | Como desenvolvedor, desejo APIs desacopladas                              | O sistema deve disponibilizar APIs REST documentadas                     |
+| US10 | Como usuário, desejo acessar a plataforma via navegador                   | O front-end deve ser responsivo e funcional                              |
+
+---
+
+# Requisitos Não Funcionais
+
+| ID    | Requisito                                                  |
+| ----- | ---------------------------------------------------------- |
+| RNF01 | O sistema deve utilizar Docker Compose                     |
+| RNF02 | O banco deve utilizar PostgreSQL com pgvector              |
+| RNF03 | O back-end deve utilizar Python + FastAPI                  |
+| RNF04 | O front-end deve utilizar Next.js                          |
+| RNF05 | O sistema deve suportar consultas vetoriais                |
+| RNF06 | As APIs devem seguir padrão REST                           |
+| RNF07 | O sistema deve possuir baixa latência em buscas            |
+| RNF08 | O sistema deve permitir futura integração com novas fontes |
+| RNF09 | O código deve seguir Clean Code                            |
+| RNF10 | O sistema deve suportar expansão futura para RAG           |
+
+---
+
+# 3. Casos de Uso
+
+# UC01 — Importar XML do Lattes
+
+## Atores
+
+* Administrador
+* Pipeline ETL
+
+## Fluxo Principal
+
+1. O administrador adiciona XMLs ao diretório de entrada;
+2. O Apache Hop identifica novos arquivos;
+3. O pipeline extrai os dados;
+4. O sistema transforma os dados;
+5. Os dados são inseridos no PostgreSQL;
+6. Os embeddings são gerados;
+7. Os vetores são armazenados.
+
+## Fluxos Alternativos
+
+* XML inválido;
+* Tags ausentes;
+* Falha de conexão com banco.
+
+## Exceções
+
+* Arquivo corrompido;
+* Timeout de processamento.
+
+---
+
+# UC02 — Realizar Busca Textual
+
+## Atores
+
+* Usuário
+
+## Fluxo Principal
+
+1. O usuário digita um termo;
+2. O front-end envia requisição para API;
+3. O back-end executa Full-Text Search;
+4. O sistema retorna os resultados ordenados.
+
+## Fluxos Alternativos
+
+* Nenhum resultado encontrado.
+
+## Exceções
+
+* API indisponível.
+
+---
+
+# UC03 — Realizar Busca Semântica
+
+## Atores
+
+* Usuário
+
+## Fluxo Principal
+
+1. O usuário digita uma pergunta;
+2. O sistema gera embedding da consulta;
+3. O PostgreSQL executa busca vetorial;
+4. O sistema retorna produções semanticamente similares.
+
+## Fluxos Alternativos
+
+* Consulta genérica;
+* Similaridade baixa.
+
+## Exceções
+
+* Falha na API OpenAI;
+* Erro no modelo de embedding.
+
+---
+
+# UC04 — Exportar Dados Analíticos
+
+## Atores
+
+* Administrador
+* Analista
+
+## Fluxo Principal
+
+1. O administrador executa o script CSV;
+2. O sistema consulta dimensões e fatos;
+3. O CSV é gerado;
+4. O Power BI consome o arquivo.
+
+## Fluxos Alternativos
+
+* Arquivo já existente.
+
+## Exceções
+
+* Falha de escrita;
+* Permissão insuficiente.
+
+---
+
+# 4. Projeto Arquitetural
+
+# Arquitetura em Camadas
+
+O sistema será dividido em três grandes camadas:
+
+1. Camada Operacional (ETL);
+2. Camada Core/API (Back-end);
+3. Camada de Apresentação (Front-end e BI).
+
+---
+
+# 4.1 Camada Operacional — ETL
+
+## Responsabilidades
+
+Responsável por:
+
+* Leitura dos XMLs Lattes;
+* Transformação de dados;
+* Normalização;
+* Enriquecimento;
+* Carga no banco;
+* Geração de embeddings.
+
+## Tecnologias
+
+* Apache Hop;
+* Python;
+* PostgreSQL;
+* pgvector.
+
+## Fluxo
+
+```text
+XML Lattes
+   ↓
+Apache Hop
+   ↓
+Transformação
+   ↓
+PostgreSQL
+   ↓
+Geração Embeddings
+   ↓
+pgvector
+```
+
+---
+
+# 4.2 Camada Core/API — Back-end
+
+## Responsabilidades
+
+* Exposição de APIs REST;
+* Busca textual;
+* Busca semântica;
+* Regras de negócio;
+* Integração com LLM;
+* Exportação CSV.
+
+## Tecnologias
+
+* Python;
+* FastAPI;
+* Langchain;
+* OpenAI;
+
+## Principais Serviços
+
+| Serviço           | Função                |
+| ----------------- | --------------------- |
+| Search Service    | Busca textual         |
+| Semantic Service  | Busca vetorial        |
+| Embedding Service | Geração de embeddings |
+| Export Service    | Geração CSV           |
+
+---
+
+# 4.3 Camada de Apresentação — Front-end
+
+## Responsabilidades
+
+* Interface de busca;
+* Consumo da API;
+* Exibição de resultados;
+* Navegação do usuário.
+
+## Tecnologias
+
+* Next.js;
+* React;
+* TailwindCSS;
+
+---
+
+# 4.4 Camada Analítica — BI
+
+## Responsabilidades
+
+* Dashboards;
+* KPIs;
+* Visualizações OLAP;
+* Relatórios.
+
+## Tecnologias
+
+* Power BI;
+
+---
+
+# Arquitetura Geral
+
+<img width="880" height="501" alt="image" src="https://github.com/user-attachments/assets/6fa90373-2fad-4c5a-87fb-e37a97c3d8e2" />
+
+---
+
+# 5. Protótipo de Média Fidelidade
+
+# Estrutura da Interface
+
+## Layout Geral
+
+A aplicação seguirá modelo SPA (Single Page Application), contendo:
+
+* Header;
+* Barra de busca;
+* Tabs de navegação;
+* Área de resultados;
+* Sidebar de filtros.
+
+O protótipo da aplicação foi esquematizado no figma IA utilizando o modelo Claude Sonnet 4.6, disponível no link abaixo para uma visualização completa:
+
+[Protótipo de média fidelidade](https://www.figma.com/make/tuVVNoK44WoMSLonOBzWrk/Sem-t%C3%ADtulo?p=f&t=KP9QoHroeeYoQ2wb-0&fullscreen=1)
+
+<img width="1200" height="810" alt="image" src="https://github.com/user-attachments/assets/ba8b0ee7-a8ba-41aa-8215-163178c9849e" />
+<img width="1200" height="804" alt="image" src="https://github.com/user-attachments/assets/9a549c34-de97-4f5b-bc0f-f52b8730e0e8" />
+
+---
+
+# 6. Esquema do Banco de Dados (MER)
+
+# Entidades Principais
+
+* Pesquisadores;
+* Producoes;
+* Vetores;
+* AreasConhecimento;
+* Instituicoes.
+
+---
+
+# Modelo Entidade-Relacionamento (Mermaid.js)
+
+```mermaid
+erDiagram
+
+    PESQUISADORES {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR cpf
+        VARCHAR lattes_id
+        VARCHAR email
+        VARCHAR instituicao
+        VARCHAR area_atuacao
+        TEXT resumo
+        TIMESTAMP created_at
+    }
+
+    PRODUCOES {
+        BIGINT id PK
+        BIGINT pesquisador_id FK
+        VARCHAR titulo
+        VARCHAR tipo_producao
+        VARCHAR doi
+        VARCHAR revista
+        VARCHAR evento
+        INTEGER ano
+        TEXT resumo
+        TEXT palavras_chave
+        TIMESTAMP created_at
+    }
+
+    VETORES {
+        BIGINT id PK
+        BIGINT producao_id FK
+        VECTOR embedding
+        VARCHAR modelo_embedding
+        TIMESTAMP created_at
+    }
+
+    AREAS_CONHECIMENTO {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR grande_area
+    }
+
+    PESQUISADOR_AREAS {
+        BIGINT pesquisador_id FK
+        BIGINT area_id FK
+    }
+
+    INSTITUICOES {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR sigla
+        VARCHAR estado
+    }
+
+    PESQUISADORES }o--|| INSTITUICOES : pertence
+
+    PESQUISADORES ||--o{ PRODUCOES : possui
+
+    PRODUCOES ||--|| VETORES : possui
+
+    PESQUISADORES ||--o{ PESQUISADOR_AREAS : relaciona
+
+    AREAS_CONHECIMENTO ||--o{ PESQUISADOR_AREAS : possui
+```
+
+---
+
+# Considerações Arquiteturais Finais
+
+## Estratégia de Busca
+
+O sistema utilizará arquitetura híbrida:
+
+| Tipo            | Tecnologia                  |
+| --------------- | --------------------------- |
+| Busca Literal   | PostgreSQL Full-Text Search |
+| Busca Semântica | pgvector                    |
+| IA Generativa   | Langchain + OpenAI          |
+
+---
+
+## Estratégia Vetorial
+
+Os embeddings serão gerados a partir de:
+
+```text
+Título + Resumo + Palavras-chave
+```
+
+---
+
+## Estratégia Analítica
+
+Estrutura dimensional:
+
+| Dimensão        | Finalidade             |
+| --------------- | ---------------------- |
+| DimPesquisador  | Dados do pesquisador   |
+| DimTempo        | Ano e Quadrienal       |
+| DimTipoProducao | Categoria              |
+| FatoProducoes   | Métricas quantitativas |
+
+---
+
+## Possíveis Evoluções Futuras
+
+* RAG (Retrieval Augmented Generation);
+* Chatbot científico;
+* Integração ORCID;
+* Integração Scopus;
+* Recomendação de pesquisadores;
+* Ranking de competências;
+* Dashboard em tempo real;
+* Cache Redis;
+* ElasticSearch híbrido.
