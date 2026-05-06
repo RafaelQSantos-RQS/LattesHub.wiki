@@ -323,8 +323,8 @@ O protótipo da aplicação foi esquematizado no figma IA utilizando o modelo Cl
 
 [Protótipo de média fidelidade](https://www.figma.com/make/tuVVNoK44WoMSLonOBzWrk/Sem-t%C3%ADtulo?p=f&t=KP9QoHroeeYoQ2wb-0&fullscreen=1)
 
-<img width="1200" height="810" alt="image" src="https://github.com/user-attachments/assets/ba8b0ee7-a8ba-41aa-8215-163178c9849e" />
-<img width="1200" height="804" alt="image" src="https://github.com/user-attachments/assets/9a549c34-de97-4f5b-bc0f-f52b8730e0e8" />
+<img width="1200" height="600" alt="image" src="https://github.com/user-attachments/assets/ba8b0ee7-a8ba-41aa-8215-163178c9849e" />
+<img width="1200" height="600" alt="image" src="https://github.com/user-attachments/assets/9a549c34-de97-4f5b-bc0f-f52b8730e0e8" />
 
 ---
 
