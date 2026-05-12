@@ -85,6 +85,8 @@ O projeto transforma os XMLs em:
 
 # 3. Casos de Uso
 
+## Diagrama de Caso de Uso
+
 ```mermaid
 
 flowchart LR
