@@ -85,35 +85,8 @@ O projeto transforma os XMLs em:
 
 # 3. Casos de Uso
 
-# UC01 — Importar XML do Lattes
-
-## Atores
-
-* Administrador
-* Pipeline ETL
-
-## Fluxo Principal
-
-1. O administrador adiciona XMLs ao diretório de entrada;
-2. O Apache Hop identifica novos arquivos;
-3. O pipeline extrai os dados;
-4. O sistema transforma os dados;
-5. Os dados são inseridos no PostgreSQL;
-6. Os embeddings são gerados;
-7. Os vetores são armazenados.
-
-## Fluxos Alternativos
-
-* XML inválido;
-* Tags ausentes;
-* Falha de conexão com banco.
-
-## Exceções
-
-* Arquivo corrompido;
-* Timeout de processamento.
-
 ```mermaid
+
 flowchart LR
     Administrador["👤 Administrador"]
     Usuario["👤 Usuário"]
@@ -151,7 +124,37 @@ flowchart LR
     UC03 -. "<<include>>" .-> ConsultarVetorial
 
     UC04 -. "<<include>>" .-> GerarCSV
+
 ```
+
+# UC01 — Importar XML do Lattes
+
+## Atores
+
+* Administrador
+* Pipeline ETL
+
+## Fluxo Principal
+
+1. O administrador adiciona XMLs ao diretório de entrada;
+2. O Apache Hop identifica novos arquivos;
+3. O pipeline extrai os dados;
+4. O sistema transforma os dados;
+5. Os dados são inseridos no PostgreSQL;
+6. Os embeddings são gerados;
+7. Os vetores são armazenados.
+
+## Fluxos Alternativos
+
+* XML inválido;
+* Tags ausentes;
+* Falha de conexão com banco.
+
+## Exceções
+
+* Arquivo corrompido;
+* Timeout de processamento.
+
 
 ---
 
