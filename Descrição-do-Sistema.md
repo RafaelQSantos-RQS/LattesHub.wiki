@@ -113,7 +113,45 @@ O projeto transforma os XMLs em:
 * Arquivo corrompido;
 * Timeout de processamento.
 
-<img width="300" height="150" alt="mermaid-diagram-2026-05-11-235059" src="https://github.com/user-attachments/assets/157b8518-d3f0-42fb-8afb-b2026662edb2" />
+```mermaid
+flowchart LR
+    Administrador["👤 Administrador"]
+    Usuario["👤 Usuário"]
+    Analista["👤 Analista"]
+    PipelineETL["⚙️ Pipeline ETL"]
+
+    subgraph Sistema["LattesHub"]
+        UC01(("UC01 - Importar XML do Lattes"))
+        UC02(("UC02 - Realizar Busca Textual"))
+        UC03(("UC03 - Realizar Busca Semântica"))
+        UC04(("UC04 - Exportar Dados Analíticos"))
+
+        GerarEmbeddings(("Gerar embeddings"))
+        ArmazenarVetores(("Armazenar vetores"))
+        ConsultarFTS(("Executar Full-Text Search"))
+        ConsultarVetorial(("Executar busca vetorial"))
+        GerarCSV(("Gerar CSV multidimensional"))
+    end
+
+    Administrador --> UC01
+    Administrador --> UC04
+
+    PipelineETL --> UC01
+
+    Usuario --> UC02
+    Usuario --> UC03
+
+    Analista --> UC04
+
+    UC01 -. "<<include>>" .-> GerarEmbeddings
+    UC01 -. "<<include>>" .-> ArmazenarVetores
+
+    UC02 -. "<<include>>" .-> ConsultarFTS
+    UC03 -. "<<include>>" .-> GerarEmbeddings
+    UC03 -. "<<include>>" .-> ConsultarVetorial
+
+    UC04 -. "<<include>>" .-> GerarCSV
+```
 
 ---
 
