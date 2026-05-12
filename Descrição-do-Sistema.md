@@ -113,6 +113,8 @@ O projeto transforma os XMLs em:
 * Arquivo corrompido;
 * Timeout de processamento.
 
+<img width="300" height="150" alt="mermaid-diagram-2026-05-11-235059" src="https://github.com/user-attachments/assets/157b8518-d3f0-42fb-8afb-b2026662edb2" />
+
 ---
 
 # UC02 — Realizar Busca Textual
