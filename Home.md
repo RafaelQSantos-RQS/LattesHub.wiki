@@ -9,3 +9,4 @@
 - [Documentação da Camada de Dados (ETL)](Documentação-da-Camada-de-Dados-(ETL))
 - [LattesHub ‐ Infraestrutura de Dados](LattesHub-‐-Infraestrutura-de-Dados)
 - [Product Backlog](Product-Backlog)
+- [Supabase ‐ Step‐by‐step](Supabase-‐-Step‐by‐step)
