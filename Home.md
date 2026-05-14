@@ -7,5 +7,5 @@
 
 - [Descrição do Sistema](Descrição-do-Sistema)
 - [Documentação da Camada de Dados (ETL)](Documentação-da-Camada-de-Dados-(ETL))
-- [LattesHub ‐ Infraestrutura de Dados](LattesHub‐Infraestrutura-de-Dados)
+- [LattesHub ‐ Infraestrutura de Dados](LattesHub-‐-Infraestrutura-de-Dados)
 - [Product Backlog](Product-Backlog)
