@@ -5,4 +5,5 @@
 
 ## Artefatos do Projeto
 
+- [Descrição do Sistema](Descrição-do-Sistema)
 - [Product Backlog](Product-Backlog)
