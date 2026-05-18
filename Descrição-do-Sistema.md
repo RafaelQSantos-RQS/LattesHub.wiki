@@ -366,10 +366,10 @@ A aplicação seguirá modelo SPA (Single Page Application), contendo:
 
 O protótipo da aplicação foi esquematizado no figma IA utilizando o modelo Claude Sonnet 4.6, disponível no link abaixo para uma visualização completa:
 
-[Protótipo de média fidelidade](https://www.figma.com/make/tuVVNoK44WoMSLonOBzWrk/Sem-t%C3%ADtulo?p=f&t=KP9QoHroeeYoQ2wb-0&fullscreen=1)
+[Protótipo de média fidelidade](https://www.figma.com/make/tuVVNoK44WoMSLonOBzWrk/Latteshub?t=jgPe0vQmfv9jBRFy-1)
 
-<img width="1200" height="600" alt="image" src="https://github.com/user-attachments/assets/ba8b0ee7-a8ba-41aa-8215-163178c9849e" />
-<img width="1200" height="600" alt="image" src="https://github.com/user-attachments/assets/9a549c34-de97-4f5b-bc0f-f52b8730e0e8" />
+<img width="900" height="600" alt="image" src="https://github.com/user-attachments/assets/9a06cec2-659e-4b0f-8f1d-26aa5f98a252" />
+<img width="900" height="600" alt="image" src="https://github.com/user-attachments/assets/16cd549d-4078-4b1e-b5f5-213dd857b2e8" />
 
 ---
 
