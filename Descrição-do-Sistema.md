@@ -389,68 +389,84 @@ O protótipo da aplicação foi esquematizado no figma IA utilizando o modelo Cl
 
 ```mermaid
 erDiagram
-
-    PESQUISADORES {
+    INSTITUICOES {
         BIGINT id PK
-        VARCHAR nome
-        VARCHAR cpf
-        VARCHAR lattes_id
-        VARCHAR email
-        VARCHAR instituicao
-        VARCHAR area_atuacao
-        TEXT resumo
-        TIMESTAMP created_at
-    }
-
-    PRODUCOES {
-        BIGINT id PK
-        BIGINT pesquisador_id FK
-        VARCHAR titulo
-        VARCHAR tipo_producao
-        VARCHAR doi
-        VARCHAR revista
-        VARCHAR evento
-        INTEGER ano
-        TEXT resumo
-        TEXT palavras_chave
-        TIMESTAMP created_at
-    }
-
-    VETORES {
-        BIGINT id PK
-        BIGINT producao_id FK
-        VECTOR embedding
-        VARCHAR modelo_embedding
+        VARCHAR nome "UK"
+        VARCHAR cidade
+        VARCHAR estado
+        VARCHAR pais
         TIMESTAMP created_at
     }
 
     AREAS_CONHECIMENTO {
         BIGINT id PK
-        VARCHAR nome
         VARCHAR grande_area
+        VARCHAR area
+        VARCHAR sub_area
+        VARCHAR especialidade
+        TIMESTAMP created_at
+    }
+
+    PESQUISADORES {
+        BIGINT id PK
+        VARCHAR lattes_id "UK"
+        VARCHAR nome
+        TEXT nome_citacao
+        VARCHAR orcid
+        VARCHAR nacionalidade
+        VARCHAR pais_nascimento
+        TEXT resumo
+        TEXT resumo_ingles
+        BIGINT instituicao_id FK
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
     }
 
     PESQUISADOR_AREAS {
-        BIGINT pesquisador_id FK
-        BIGINT area_id FK
+        BIGINT pesquisador_id PK "FK"
+        BIGINT area_id PK "FK"
     }
 
-    INSTITUICOES {
+    PRODUCOES {
         BIGINT id PK
-        VARCHAR nome
-        VARCHAR sigla
-        VARCHAR estado
+        BIGINT pesquisador_id FK
+        VARCHAR tipo_producao
+        TEXT titulo
+        INTEGER ano
+        VARCHAR idioma
+        VARCHAR natureza
+        VARCHAR doi
+        VARCHAR revista
+        VARCHAR evento
+        VARCHAR issn
+        TSVECTOR titulo_tsv
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
     }
 
-    PESQUISADORES }o--|| INSTITUICOES : pertence
+    VETORES {
+        BIGINT id PK
+        BIGINT producao_id FK "UK"
+        VECTOR embedding
+        VARCHAR modelo_embedding
+        TIMESTAMP created_at
+    }
 
-    PESQUISADORES ||--o{ PRODUCOES : possui
+    QUALIS_PERIODICOS {
+        VARCHAR issn PK
+        TEXT titulo
+        VARCHAR area_avaliacao
+        VARCHAR estrato
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
 
-    PRODUCOES ||--|| VETORES : possui
-
-    PESQUISADORES ||--o{ PESQUISADOR_AREAS : relaciona
-
-    AREAS_CONHECIMENTO ||--o{ PESQUISADOR_AREAS : possui
+    PESQUISADORES }o--|o INSTITUICOES : "vinculado a"
+    PESQUISADORES ||--o{ PRODUCOES : "possui"
+    PRODUCOES ||--|| VETORES : "contém"
+    PESQUISADORES ||--o{ PESQUISADOR_AREAS : "atua em"
+    AREAS_CONHECIMENTO ||--o{ PESQUISADOR_AREAS : "contém"
+    PRODUCOES }o--|o QUALIS_PERIODICOS : "cruzado por"
 ```
 
 ---
