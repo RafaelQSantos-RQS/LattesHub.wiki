@@ -100,6 +100,88 @@ O banco de dados é relacional, enriquecido com capacidades de IA, e inicializad
 * **PRODUCOES:** Artigos, eventos e periódicos vinculados ao pesquisador. Possui relacionamento direto com o Qualis via `issn`.
 * **VETORES:** Armazenamento de embeddings (1536 dimensões geradas via LLM) com índices `ivfflat` para busca semântica via extensão `pgvector`.
 
+```mermaid
+erDiagram
+    INSTITUICOES {
+        BIGINT id PK
+        VARCHAR nome "UK"
+        VARCHAR cidade
+        VARCHAR estado
+        VARCHAR pais
+        TIMESTAMP created_at
+    }
+
+    AREAS_CONHECIMENTO {
+        BIGINT id PK
+        VARCHAR grande_area
+        VARCHAR area
+        VARCHAR sub_area
+        VARCHAR especialidade
+        TIMESTAMP created_at
+    }
+
+    PESQUISADORES {
+        BIGINT id PK
+        VARCHAR lattes_id "UK"
+        VARCHAR nome
+        TEXT nome_citacao
+        VARCHAR orcid
+        VARCHAR nacionalidade
+        VARCHAR pais_nascimento
+        TEXT resumo
+        TEXT resumo_ingles
+        BIGINT instituicao_id FK
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    PESQUISADOR_AREAS {
+        BIGINT pesquisador_id PK "FK"
+        BIGINT area_id PK "FK"
+    }
+
+    PRODUCOES {
+        BIGINT id PK
+        BIGINT pesquisador_id FK
+        VARCHAR tipo_producao
+        TEXT titulo
+        INTEGER ano
+        VARCHAR idioma
+        VARCHAR natureza
+        VARCHAR doi
+        VARCHAR revista
+        VARCHAR evento
+        VARCHAR issn
+        TSVECTOR titulo_tsv
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    VETORES {
+        BIGINT id PK
+        BIGINT producao_id FK "UK"
+        VECTOR embedding
+        VARCHAR modelo_embedding
+        TIMESTAMP created_at
+    }
+
+    QUALIS_PERIODICOS {
+        VARCHAR issn PK
+        TEXT titulo
+        VARCHAR area_avaliacao
+        VARCHAR estrato
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    PESQUISADORES }o--|o INSTITUICOES : "vinculado a"
+    PESQUISADORES ||--o{ PRODUCOES : "possui"
+    PRODUCOES ||--|| VETORES : "contém"
+    PESQUISADORES ||--o{ PESQUISADOR_AREAS : "atua em"
+    AREAS_CONHECIMENTO ||--o{ PESQUISADOR_AREAS : "contém"
+    PRODUCOES }o--|o QUALIS_PERIODICOS : "cruzado por"
+```
+
 ## ⚙️ Pipeline de Dados (ETL)
 
 O projeto utiliza o **Apache Hop** para o processamento em lote dos dados.
