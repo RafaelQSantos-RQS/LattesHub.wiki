@@ -1,0 +1,132 @@
+Esta página documenta o design de arquitetura de dados e inteligência artificial implementado no **LattesHub** para viabilizar o motor de **Busca Semântica**. Diferente de buscas textuais simples (por palavras-chave), esta implementação converte ideias e títulos acadêmicos em coordenadas matemáticas para encontrar contextos idênticos, mesmo que utilizem termos diferentes.
+
+---
+
+## 🏗️ Fluxo Arquitetural do Pipeline
+
+O pipeline de processamento vetorial segue o modelo de **Carga Delta (Delta Load)** e processamento assíncrono dividido em 4 etapas:
+
+<img width="1024" height="559" alt="image" src="https://github.com/user-attachments/assets/7d92844c-18da-4d49-b303-70f8162cda0e" />
+
+---
+
+## 🤖 Modelos de LLM e Provedores de API
+
+* **Provedor:** OpenAI
+* **Modelo Utilizado:** `text-embedding-3-small`
+* **Tipo de Saída:** Vetor numérico (Array de floats)
+* **Dimensões:** Exatas **1536 dimensões** por vetor.
+* **Métrica de Proximidade:** Distância de Cosseno (Cosine Distance) — métrica oficial recomendada pela OpenAI para este modelo.
+
+> 💡 **Decisão de Projeto (Otimização de Custos):** A vetorização foi configurada para ler e processar **apenas o título** das produções acadêmicas. Títulos científicos tendem a ser altamente descritivos, o que garante excelente precisão semântica reduzindo drasticamente o consumo de tokens da API e acelerando o processamento do banco.
+
+---
+
+## 🗄️ Modelagem do Banco de Dados (Schema)
+
+A persistência utiliza a extensão oficial **`pgvector`** acoplada ao PostgreSQL 17.
+
+### Tabelas Utilizadas:
+
+1. **`producoes`**: Tabela principal populada previamente via Apache Hop com os dados extraídos dos XMLs do Lattes.
+2. **`vetores`**: Tabela vetorial dedicada que armazena as coordenadas geradas pela IA, mantendo relacionamento 1:1 com a tabela de produções.
+
+### DDL de Criação da Estrutura Vetorial:
+
+```sql
+-- Habilita a extensão de busca vetorial no banco
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Tabela de Vetores Relacionada
+CREATE TABLE vetores (
+    id BIGSERIAL PRIMARY KEY,
+    producao_id BIGINT UNIQUE NOT NULL REFERENCES producoes(id) ON DELETE CASCADE,
+    embedding VECTOR(1536), -- Tipo de dado nativo do pgvector
+    modelo_embedding VARCHAR(100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Índice de Alta Performance (HNSW Grafo)
+CREATE INDEX IF NOT EXISTS idx_vetores_embedding_hnsw 
+ON vetores 
+USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+
+```
+
+---
+
+## 💻 Implementação do Script de Carga (`gerar_embeddings.py`)
+
+A lógica de geração foi construída em Python 3.12 estruturada para rodar dentro de containers Docker de forma performática.
+
+### Estratégias de Engenharia Aplicadas:
+
+* **Delta Load Puro:** O script executa um `LEFT JOIN` e processa apenas artigos onde o `v.id IS NULL`, garantindo que registros já vetorizados no passado nunca sejam reprocessados ou cobrados novamente na OpenAI.
+* **Processamento em Lotes (Batching):** Os artigos são fatiados em lotes controlados para otimizar o *throughput* de rede na API.
+* **Gravação Binária Nativa:** O script utiliza o adaptador `pgvector.psycopg2.register_vector` para injetar as listas numéricas puras diretamente na memória do PostgreSQL via `execute_values` (Bulk Insert), evitando corrupção de dados via strings textuais.
+
+---
+
+## 🔍 Motor de Busca Semântica (`buscar_artigos.py`)
+
+Para recuperar as informações com a máxima similaridade, a consulta faz o caminho inverso em tempo de execução:
+
+1. O usuário digita uma dúvida ou termo em linguagem natural (Ex: *"Quais artigos falam sobre inteligência artificial na educação?"*).
+2. A API gera o vetor numérico dessa pergunta na OpenAI.
+3. O PostgreSQL realiza o cálculo matemático comparando o vetor gerado com todos os vetores do banco.
+
+### Query Alvo Otimizada:
+
+```sql
+SELECT DISTINCT ON (p.titulo) 
+    p.titulo, 
+    p.ano, 
+    p.revista, 
+    (v.embedding <=> %s::vector) as distancia
+FROM vetores v
+JOIN producoes p ON p.id = v.producao_id
+WHERE (v.embedding <=> %s::vector) IS NOT NULL
+ORDER BY p.titulo, v.embedding <=> %s::vector ASC
+LIMIT 5;
+
+```
+
+### Detalhes Técnicos da Query:
+
+* **Operador `<=>`:** Representa a operação de cálculo de Distância de Cosseno do `pgvector`.
+* **Cálculo do Score de Similaridade:** O cálculo matemático do score exibido na interface é extraído do inverso da distância: $\text{Score} = (1 - \text{distancia}) \times 100$.
+* **`DISTINCT ON (p.titulo)`**: Mecanismo arquitetural acoplado para eliminar duplicações de artigos idênticos registrados na base original do Lattes, garantindo uma resposta limpa e variada ao usuário final.
+
+---
+
+## 🚀 Como Executar as Rotinas no Ambiente de Desenvolvimento
+
+Toda a infraestrutura roda isolada em ambiente Docker.
+
+### 1. Limpeza/Reset de Vetores (Se necessário):
+
+```bash
+docker exec -it latteshub_db psql -U postgres -d lattes_hub -c "TRUNCATE TABLE vetores;"
+
+```
+
+### 2. Rodar o build do backend:
+```bash
+ docker-compose up -d --build backend  
+
+```
+
+### 3. Rodar a Carga Delta de Embeddings:
+
+```bash
+docker exec -it latteshub_backend python app/scripts/gerar_embeddings.py
+
+```
+
+### 4. Executar Teste de Busca Semântica no Terminal:
+
+```bash
+docker exec -it latteshub_backend python app/scripts/buscar_artigos.py
+
+```
