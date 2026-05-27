@@ -1,28 +1,44 @@
-O backend do LattesHub é construído com FastAPI e orquestra a comunicação entre a interface do usuário, o banco de dados vetorial (PostgreSQL + pgvector) e a inteligência artificial (OpenAI).
+Aqui está a documentação técnica completa e unificada de todo o ecossistema da API do **LattesHub**, estruturada em um único bloco Markdown pronto para você copiar e colar diretamente no seu repositório ou Wiki.
 
-Todos os endpoints operam de forma assíncrona/síncrona otimizada e retornam respostas no formato padrão application/json.
+# 📑 Documentação Técnica da API — LattesHub
 
+O backend do LattesHub é construído sobre o ecossistema **FastAPI** e orquestra com alta performance a comunicação entre a interface do usuário, o banco de dados relacional e vetorial (**PostgreSQL + pgvector**) e os serviços de inteligência artificial (**OpenAI**).
 
-### URL Base
+Todos os endpoints operam de forma assíncrona/síncrona otimizada, expõem paginação obrigatória para coleções de grande escala e retornam payloads estritamente no formato padrão `application/json`.
 
-Para ambientes de desenvolvimento local, a base da API encontra-se em:
+---
 
+## 🚀 Diretrizes de Arquitetura e Design RESTful
+
+1. **Separação de Escopos (Global vs Sub-recurso):**
+   - Rotas **Globais** (`/pesquisadores`, `/producoes`, `/instituicoes`) servem para listagens amplas, painéis de busca avançada e cruzamento de dados via *Query Parameters*.
+   - Rotas de **Sub-recursos** (`/instituicoes/{id}/producoes`, `/pesquisadores/{id}/producoes`) resolvem estritamente a hierarquia Pai/Filho para views de detalhe/perfil sem redundância de dados de cabeçalho.
+2. **Otimização de Performance:** Filtros multidimensionais baseados em relações de tabelas associativas (como as áreas de conhecimento) são resolvidos nativamente através de cláusulas `WHERE EXISTS` correlacionadas e arrays nativos com o operador `ANY(%s)`.
+3. **Validação e Tipagem:** Garantidas via contratos rígidos do Pydantic no ciclo de request/response.
+
+### URL Base em Desenvolvimento
 ```plaintext
 http://localhost:8000/api/v1
 ```
 
-### 1. Busca Semântica
-Endpoint principal apoiado por Inteligência Artificial. Converte a linguagem natural do usuário em vetores matemáticos e realiza uma busca de similaridade (Cosseno via HNSW) no banco de dados para encontrar os artigos mais relevantes.
+---
 
-- Rota: POST /busca/semantica
-- Tags: Busca Semântica, IA
+## 🧠 1. Núcleo de Inteligência Artificial
+
+### 1.1 Busca Semântica Avançada
+
+Converte a consulta em linguagem natural do usuário em vetores matemáticos e realiza uma varredura por métrica de distância (Cosseno via índice HNSW) para extrair os artigos cientificamente mais relevantes.
+
+* **Rota:** `POST /busca/semantica`
+* **Tags:** `Busca Semântica`, `IA`
 
 #### Parâmetros da Requisição (Body)
+
 | Campo | Tipo | Obrigatório | Descrição |
-| :--- | :--- | :---: | :--- |
+| --- | --- | --- | --- |
 | `pergunta` | `string` | Sim | A query do usuário em linguagem natural. |
 
-Exemplo de Request:
+**Exemplo de Request:**
 
 ```json
 {
@@ -31,8 +47,7 @@ Exemplo de Request:
 
 ```
 
-#### Resposta de Sucesso (200 OK)
-Retorna o Top 5 publicações mais relevantes (desduplicadas) com seus respectivos scores de similaridade.
+**Resposta de Sucesso (200 OK):**
 
 ```json
 {
@@ -47,23 +62,195 @@ Retorna o Top 5 publicações mais relevantes (desduplicadas) com seus respectiv
     }
   ]
 }
+
 ```
 
-### 2. Listagem de Pesquisadores
+---
 
-Retorna todos os pesquisadores cadastrados na base de dados de forma paginada para otimização de performance no front-end.
+## 🌳 2. Domínio: Áreas de Conhecimento
 
-- Rota: GET /pesquisadores
-- Tags: Pesquisadores
+### 2.1 Árvore Hierárquica para Filtros (Faceted Search)
+
+Retorna a árvore completa do CNPq/Lattes de forma agrupada por Grandes Áreas e Áreas, contendo a lista rica de subáreas com seus respectivos IDs e nomes textuais. Projetado para alimentar componentes de interface como *accordions* e *checkboxes* múltiplos.
+
+* **Rota:** `GET /areas`
+* **Tags:** `Áreas de Conhecimento`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+[
+  {
+    "grande_area": "CIENCIAS EXATAS E DA TERRA",
+    "areas": [
+      {
+        "nome": "CIÊNCIA DA COMPUTAÇÃO",
+        "subareas": [
+          { "id": 28, "nome": "Metodologia e Técnicas da Computação" },
+          { "id": 36, "nome": "Sistemas de Computação" }
+        ]
+      },
+      {
+        "nome": "FÍSICA",
+        "subareas": [
+          { "id": 22, "nome": "Física Geral" },
+          { "id": 24, "nome": "Neurofísica" }
+        ]
+      }
+    ]
+  }
+]
+
+```
+
+---
+
+## 🏛️ 3. Domínio: Instituições
+
+### 3.1 Listagem de Instituições (Global)
+
+Retorna o catálogo de instituições cadastradas com paginação e suporte a filtragem cruzada por áreas.
+
+* **Rota:** `GET /instituicoes`
+* **Tags:** `Instituicoes`
 
 #### Parâmetros de Query (URL)
-| Campo | Tipo | Padrão | Descrição |
-| :--- | :--- | :---: | :--- |
-| `pagina` | `integer` | 1 | O número da página desejada. |
-| `tamanho_pagina` | `integer` | 20 | Quantidade de pesquisadores por página (Máx: 100). |
 
-#### Resposta de Sucesso (200 OK)
-O retorno encapsula metadados da paginação e a lista de pesquisadores.
+| Campo | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `pagina` | `integer` | `1` | Índice da página (base 1). |
+| `tamanho_pagina` | `integer` | `20` | Registros por página (Máx: 100). |
+| `areas` | `array[int]` | `null` | Multi-seleção de IDs de subáreas. Filtra instituições que possuem pesquisadores ativos nas áreas informadas. |
+
+**Exemplo de URL:** `GET /api/v1/instituicoes?pagina=1&areas=28&areas=36`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "total": 12,
+  "pagina": 1,
+  "tamanho_pagina": 20,
+  "resultados": [
+    {
+      "id": 3,
+      "nome": "UNIVERSIDADE DO ESTADO DA BAHIA",
+      "cidade": "Salvador",
+      "estado": "BA",
+      "pais": "Brasil"
+    }
+  ]
+}
+
+```
+
+### 3.2 Detalhes Isolados da Instituição
+
+Busca metadados exclusivos de uma instituição para carregamento rápido de componentes de cabeçalho no front-end.
+
+* **Rota:** `GET /instituicoes/{instituicao_id}`
+* **Tags:** `Instituicoes`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "id": 3,
+  "nome": "UNIVERSIDADE DO ESTADO DA BAHIA",
+  "cidade": "Salvador",
+  "estado": "BA",
+  "pais": "Brasil"
+}
+
+```
+
+### 3.3 Corpo Docente por Instituição (Sub-recurso)
+
+* **Rota:** `GET /instituicoes/{instituicao_id}/pesquisadores`
+* **Tags:** `Instituicoes`, `Pesquisadores`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "instituicao": {
+    "id": 3,
+    "nome": "UNIVERSIDADE DO ESTADO DA BAHIA",
+    "cidade": "Salvador",
+    "estado": "BA",
+    "pais": "Brasil"
+  },
+  "total": 45,
+  "pagina": 1,
+  "tamanho_pagina": 20,
+  "resultados": [
+    {
+      "id": 7,
+      "lattes_id": "6716225567627323",
+      "nome": "Eduardo Manuel de Freitas Jorge",
+      "resumo": "Possui graduação em Engenharia Elétrica..."
+    }
+  ]
+}
+
+```
+
+### 3.4 Produção Científica por Instituição (Sub-recurso)
+
+Extrai de forma unificada todas as publicações geradas pelos pesquisadores que compõem a instituição informada.
+
+* **Rota:** `GET /instituicoes/{instituicao_id}/producoes`
+* **Tags:** `Instituicoes`, `Produções`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "instituicao": {
+    "id": 3,
+    "nome": "UNIVERSIDADE DO ESTADO DA BAHIA",
+    "cidade": "Salvador",
+    "estado": "BA",
+    "pais": "Brasil"
+  },
+  "total": 312,
+  "pagina": 1,
+  "tamanho_pagina": 20,
+  "resultados": [
+    {
+      "id": 402,
+      "tipo_producao": "ARTIGO PUBLICADO",
+      "titulo": "Estudo para Aplicação de Inteligência Artificial para Análise e Construção de Editais...",
+      "ano": 2025,
+      "pesquisador_id": 7,
+      "pesquisador_nome": "Eduardo Manuel de Freitas Jorge"
+    }
+  ]
+}
+
+```
+
+---
+
+## 🧑‍🔬 4. Domínio: Pesquisadores
+
+### 4.1 Listagem de Pesquisadores (Global com Multi-Filtros)
+
+Permite a listagem paginada e o cruzamento de filtros complexos na aba de busca principal da plataforma.
+
+* **Rota:** `GET /pesquisadores`
+* **Tags:** `Pesquisadores`
+
+#### Parâmetros de Query (URL)
+
+| Campo | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `pagina` | `integer` | `1` | Índice da página desejada. |
+| `tamanho_pagina` | `integer` | `20` | Quantidade por página (Máx: 100). |
+| `instituicao_id` | `integer` | `null` | Filtra e restringe pesquisadores de uma determinada instituição. |
+| `areas` | `array[int]` | `null` | Filtra pesquisadores vinculados a qualquer uma das subáreas enviadas no array. |
+
+**Resposta de Sucesso (200 OK):**
 
 ```json
 {
@@ -72,52 +259,56 @@ O retorno encapsula metadados da paginação e a lista de pesquisadores.
   "tamanho_pagina": 20,
   "resultados": [
     {
-      "id": 6,
-      "lattes_id": "5601958689947032",
-      "nome": "Raphael Silva do Rosário",
-      "resumo": "Possui graduação em Física pela Universidade Estadual de Feira de Santana (2011), mestrado (2013) e doutorado em Física pela Universidade Federal da Bahia (2017). Atualmente é professor da Universidade Federal da Bahia e atua principalmente na área de Neurofísica e Sistemas Complexos...",
-      "instituicao_nome": "UNIVERSIDADE FEDERAL DA BAHIA"
+      "id": 7,
+      "lattes_id": "6716225567627323",
+      "nome": "Eduardo Manuel de Freitas Jorge",
+      "resumo": "Pesquisador Bolsista de Produtividade do CNPq...",
+      "instituicao_nome": "UNIVERSIDADE DO ESTADO DA BAHIA"
     }
   ]
 }
+
 ```
 
-### 3. Currículo e Produções do Pesquisador
-Obtém o perfil completo e a lista cronológica de todas as publicações científicas vinculadas a um pesquisador específico.
+### 4.2 Detalhes Cadastrais do Pesquisador
 
-- Rota: GET /pesquisadores/{id}/producoes
-- Tags: Pesquisadores, Produções
+* **Rota:** `GET /pesquisadores/{pesquisador_id}`
+* **Tags:** `Pesquisadores`
 
-#### Parâmetros de Rota (Path)
-| Campo | Tipo | Obrigatório | Descrição |
-| :--- | :--- | :---: | :--- |
-| `id` | `integer` | Sim | O ID numérico interno do pesquisador no banco de dados LattesHub. |
+```json
+{
+  "id": 7,
+  "lattes_id": "6716225567627323",
+  "nome": "Eduardo Manuel de Freitas Jorge",
+  "resumo": "Pesquisador Bolsista de Produtividade do CNPq...",
+  "instituicao_nome": "UNIVERSIDADE DO ESTADO DA BAHIA"
+}
 
-#### Resposta de Sucesso (200 OK)
+```
+
+### 4.3 Histórico de Produções do Pesquisador (Sub-recurso)
+
+Retorna os metadados de perfil unificados ao portfólio acadêmico completo do pesquisador em ordem cronológica decrescente.
+
+* **Rota:** `GET /pesquisadores/{pesquisador_id}/producoes`
+* **Tags:** `Pesquisadores`, `Produções`
+
+**Resposta de Sucesso (200 OK):**
+
 ```json
 {
   "pesquisador": {
     "id": 7,
     "lattes_id": "6716225567627323",
     "nome": "Eduardo Manuel de Freitas Jorge",
-    "resumo": "Pesquisador Bolsista de Produtividade Desen. Tec. e Extensão Inovadora do CNPq - Nível 2 e professor pleno na Universidade do Estado da Bahia (UNEB)...",
+    "resumo": "Pesquisador Bolsista de Produtividade...",
     "instituicao_nome": "UNIVERSIDADE DO ESTADO DA BAHIA"
   },
   "producoes": [
     {
-      "id": 384,
-      "tipo_producao": "ARTIGO PUBLICADO",
-      "titulo": "AGENTES INTELIGENTES PARA AMBIENTES VIRTUAIS DE ENSINO E APRENDIZAGEM: UMA REVISÃO SISTEMÁTICA",
-      "ano": 2025,
-      "revista": "HOLOS (NATAL. ONLINE)",
-      "evento": "NÃO SE APLICA",
-      "natureza": "COMPLETO",
-      "doi": "10.15628/holos.2024.15584"
-    },
-    {
       "id": 402,
       "tipo_producao": "ARTIGO PUBLICADO",
-      "titulo": "Estudo para Aplicação de Inteligência Artificial para Análise e Construção de Editais de Contratação Pública",
+      "titulo": "Estudo para Aplicação de Inteligência Artificial para Análise e Construção de Editais...",
       "ano": 2025,
       "revista": "REVISTA DE GESTÃO E SECRETARIADO",
       "evento": "NÃO SE APLICA",
@@ -129,8 +320,119 @@ Obtém o perfil completo e a lista cronológica de todas as publicações cient�
 
 ```
 
-### Respostas de Erro Comuns
-- `404 Not Found`: Disparado caso o id informado não exista no banco de dados.
-- `422 Validation Error`: Disparado automaticamente pelo FastAPI caso o tipo do dado passado na URL seja inválido (ex: uma string no lugar do ID numérico).
+---
 
-#### OpenAPI nativo da aplicação pode sempre ser consultado em tempo real, rodando o projeto e acessando http://localhost:8000/docs# 
+## 📄 5. Domínio: Produções Científicas
+
+### 5.1 Listagem Global de Produções (Busca Avançada Combinada)
+
+O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o empilhamento cumulativo de todos os filtros de negócio.
+
+* **Rota:** `GET /producoes`
+* **Tags:** `Produções`
+
+#### Parâmetros de Query (URL)
+
+| Campo | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `pagina` | `integer` | `1` | Índice da página. |
+| `tamanho_pagina` | `integer` | `20` | Registros por página. |
+| `tipo_producao` | `string` | `null` | String exata (Ex: `ARTIGO PUBLICADO`, `TRABALHO EM EVENTOS`). |
+| `ano` | `integer` | `null` | Ano específico da publicação. |
+| `instituicao_id` | `integer` | `null` | Restringe produções publicadas por autores vinculados àquela instituição. |
+| `areas` | `array[int]` | `null` | Restringe produções cujos autores pertençam àquelas subáreas específicas. |
+
+**Exemplo Completo de Query:** `GET /api/v1/producoes?pagina=1&ano=2025&instituicao_id=3&areas=28&areas=36`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "total": 84,
+  "pagina": 1,
+  "tamanho_pagina": 20,
+  "resultados": [
+    {
+      "id": 402,
+      "tipo_producao": "ARTIGO PUBLICADO",
+      "titulo": "Estudo para Aplicação de Inteligência Artificial para Análise e Construção de Editais de Contratação Pública",
+      "ano": 2025,
+      "idioma": "Português",
+      "natureza": "COMPLETO",
+      "doi": "10.7769/gesec.v16i7.5034",
+      "revista": "REVISTA DE GESTÃO E SECRETARIADO",
+      "evento": "NÃO SE APLICA",
+      "pesquisador_id": 7,
+      "pesquisador_nome": "Eduardo Manuel de Freitas Jorge"
+    }
+  ]
+}
+
+```
+
+### 5.2 Detalhes Completos da Produção Científica
+
+Retorna o mapeamento completo e granular de uma única publicação a partir de seu ID único.
+
+* **Rota:** `GET /producoes/{producao_id}`
+* **Tags:** `Produções`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "id": 402,
+  "tipo_producao": "ARTIGO PUBLICADO",
+  "titulo": "Estudo para Aplicação de Inteligência Artificial para Análise e Construção de Editais de Contratação Pública",
+  "ano": 2025,
+  "idioma": "Português",
+  "natureza": "COMPLETO",
+  "doi": "10.7769/gesec.v16i7.5034",
+  "revista": "REVISTA DE GESTÃO E SECRETARIADO",
+  "evento": "NÃO SE APLICA",
+  "issn": "2178-9010",
+  "pesquisador_id": 7,
+  "pesquisador_nome": "Eduardo Manuel de Freitas Jorge"
+}
+
+```
+
+---
+
+## 🚫 Tratamento de Respostas de Erro Padronizadas
+
+O FastAPI intercepta e padroniza as falhas do ecossistema mapeando-as sob os seguintes HTTP Status Codes:
+
+* **`404 Not Found`**
+```json
+{ "detail": "Recurso solicitado não encontrado na base de dados LattesHub." }
+
+```
+
+
+* **`422 Unprocessable Entity` (Erro de Validação)**
+Injetado automaticamente pelo framework se o front-end violar a tipagem ou os limites de validação estipulados.
+```json
+{
+  "detail": [
+    {
+      "loc": ["query", "tamanho_pagina"],
+      "msg": "ensure this value is less than or equal to 100",
+      "type": "value_error.number.not_le"
+    }
+  ]
+}
+
+```
+
+
+* **`500 Internal Server Error`**
+Disparado caso ocorra um estouro de timeout transacional ou quebra inesperada na persistência com o PostgreSQL.
+```json
+{ "detail": "Erro interno ao processar a operação no banco de dados." }
+
+```
+
+---
+
+💡 **Swagger UI / Documentação Viva:** Para interagir e testar as requisições em tempo real com o banco de dados local rodando no Docker, inicialize os contêineres e acesse o endereço padrão: `http://localhost:8000/docs`
