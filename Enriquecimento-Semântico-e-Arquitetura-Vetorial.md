@@ -6,8 +6,6 @@ Esta página documenta o design de arquitetura de dados e inteligência artifici
 
 O pipeline de processamento vetorial segue o modelo de **Carga Delta (Delta Load)** e processamento assíncrono dividido em 4 etapas:
 
-<img width="1024" height="559" alt="image" src="https://github.com/user-attachments/assets/7d92844c-18da-4d49-b303-70f8162cda0e" />
-
 ---
 
 ## 🤖 Modelos de LLM e Provedores de API
@@ -18,7 +16,7 @@ O pipeline de processamento vetorial segue o modelo de **Carga Delta (Delta Load
 * **Dimensões:** Exatas **1536 dimensões** por vetor.
 * **Métrica de Proximidade:** Distância de Cosseno (Cosine Distance) — métrica oficial recomendada pela OpenAI para este modelo.
 
-> 💡 **Decisão de Projeto (Otimização de Custos):** A vetorização foi configurada para ler e processar **apenas o título** das produções acadêmicas. Títulos científicos tendem a ser altamente descritivos, o que garante excelente precisão semântica reduzindo drasticamente o consumo de tokens da API e acelerando o processamento do banco.
+> 💡 **Decisão de Projeto:** A vetorização foi configurada para ler e processar **apenas o título** das produções acadêmicas. Títulos científicos tendem a ser altamente descritivos, o que garante excelente precisão semântica reduzindo drasticamente o consumo de tokens da API e acelerando o processamento do banco. Em nosso caso, não temos acesso aos resumos para concatenar, mas conseguimos ter um bom resultado.
 
 ---
 
@@ -72,7 +70,7 @@ A lógica de geração foi construída em Python 3.12 estruturada para rodar den
 
 Para recuperar as informações com a máxima similaridade, a consulta faz o caminho inverso em tempo de execução:
 
-1. O usuário digita uma dúvida ou termo em linguagem natural (Ex: *"Quais artigos falam sobre inteligência artificial na educação?"*).
+1. O utilizador digita uma dúvida ou termo em linguagem natural (Ex: *"Quais artigos falam sobre inteligência artificial na educação?"*).
 2. A API gera o vetor numérico dessa pergunta na OpenAI.
 3. O PostgreSQL realiza o cálculo matemático comparando o vetor gerado com todos os vetores do banco.
 
@@ -96,37 +94,46 @@ LIMIT 5;
 
 * **Operador `<=>`:** Representa a operação de cálculo de Distância de Cosseno do `pgvector`.
 * **Cálculo do Score de Similaridade:** O cálculo matemático do score exibido na interface é extraído do inverso da distância: $\text{Score} = (1 - \text{distancia}) \times 100$.
-* **`DISTINCT ON (p.titulo)`**: Mecanismo arquitetural acoplado para eliminar duplicações de artigos idênticos registrados na base original do Lattes, garantindo uma resposta limpa e variada ao usuário final.
+* **`DISTINCT ON (p.titulo)`**: Mecanismo arquitetural acoplado para eliminar duplicações de artigos idênticos registrados na base original do Lattes, garantindo uma resposta limpa e variada ao utilizador final.
 
 ---
 
 ## 🚀 Como Executar as Rotinas no Ambiente de Desenvolvimento
 
-Toda a infraestrutura roda isolada em ambiente Docker.
+Toda a infraestrutura roda isolada em ambiente Docker. Com a arquitetura atual, a geração de embeddings foi automatizada no fluxo de ETL, mas comandos manuais continuam disponíveis para testes e manutenção.
 
-### 1. Limpeza/Reset de Vetores (Se necessário):
+### 1. Limpeza/Reset de Vetores (Se necessário para forçar reprocessamento):
+
+Caso precise de apagar todos os embeddings gerados para testar a recarga do zero, execute:
 
 ```bash
-docker exec -it latteshub_db psql -U postgres -d lattes_hub -c "TRUNCATE TABLE vetores;"
+docker exec -it latteshub-db psql -U postgres -d lattes_hub -c "TRUNCATE TABLE vetores;"
 
 ```
 
-### 2. Rodar o build do backend:
+### 2. Rodar a Carga Delta de Embeddings (Modo Automatizado Recomendado):
+
+O script de geração de embeddings (`gerar_embeddings.py`) atua como um serviço efêmero no Compose. Ele aguarda o Apache Hop finalizar a extração e roda automaticamente em seguida. Para executar o pipeline completo:
+
 ```bash
- docker-compose up -d --build backend  
+docker compose --profile etl up --build
 
 ```
 
-### 3. Rodar a Carga Delta de Embeddings:
+### 3. Rodar a Carga Delta de Embeddings (Modo Manual):
+
+Se a infraestrutura já estiver no ar (apenas rodando `docker compose up`) e pretender disparar a geração de embeddings manualmente sem rodar o ETL:
 
 ```bash
-docker exec -it latteshub_backend python app/scripts/gerar_embeddings.py
+docker exec -it latteshub-backend python app/scripts/gerar_embeddings.py
 
 ```
 
 ### 4. Executar Teste de Busca Semântica no Terminal:
 
+Para validar se o motor de busca está a recuperar os artigos corretamente via linguagem natural (rodando o script `buscar_artigos.py`):
+
 ```bash
-docker exec -it latteshub_backend python app/scripts/buscar_artigos.py
+docker exec -it latteshub-backend python app/scripts/buscar_artigos.py
 
 ```
