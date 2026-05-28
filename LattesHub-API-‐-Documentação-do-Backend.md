@@ -1,24 +1,28 @@
-Aqui está a documentação técnica completa e unificada de todo o ecossistema da API do **LattesHub**, estruturada em um único bloco Markdown pronto para você copiar e colar diretamente no seu repositório ou Wiki.
+
 
 # 📑 Documentação Técnica da API — LattesHub
 
 O backend do LattesHub é construído sobre o ecossistema **FastAPI** e orquestra com alta performance a comunicação entre a interface do usuário, o banco de dados relacional e vetorial (**PostgreSQL + pgvector**) e os serviços de inteligência artificial (**OpenAI**).
 
-Todos os endpoints operam de forma assíncrona/síncrona otimizada, expõem paginação obrigatória para coleções de grande escala e retornam payloads estritamente no formato padrão `application/json`.
+Todos os endpoints operam de forma assíncrona/síncrona otimizada, expõem paginação obrigatória para coleções de grande escala e retornam payloads estritamente no formato padrão `application/json` (com exceção das rotas de exportação).
 
 ---
 
 ## 🚀 Diretrizes de Arquitetura e Design RESTful
 
 1. **Separação de Escopos (Global vs Sub-recurso):**
-   - Rotas **Globais** (`/pesquisadores`, `/producoes`, `/instituicoes`) servem para listagens amplas, painéis de busca avançada e cruzamento de dados via *Query Parameters*.
-   - Rotas de **Sub-recursos** (`/instituicoes/{id}/producoes`, `/pesquisadores/{id}/producoes`) resolvem estritamente a hierarquia Pai/Filho para views de detalhe/perfil sem redundância de dados de cabeçalho.
+* Rotas **Globais** (`/pesquisadores`, `/producoes`, `/instituicoes`) servem para listagens amplas, painéis de busca avançada e cruzamento de dados via *Query Parameters*.
+* Rotas de **Sub-recursos** (`/instituicoes/{id}/producoes`, `/pesquisadores/{id}/producoes`) resolvem estritamente a hierarquia Pai/Filho para views de detalhe/perfil sem redundância de dados de cabeçalho.
+
+
 2. **Otimização de Performance:** Filtros multidimensionais baseados em relações de tabelas associativas (como as áreas de conhecimento) são resolvidos nativamente através de cláusulas `WHERE EXISTS` correlacionadas e arrays nativos com o operador `ANY(%s)`.
 3. **Validação e Tipagem:** Garantidas via contratos rígidos do Pydantic no ciclo de request/response.
 
 ### URL Base em Desenvolvimento
+
 ```plaintext
 http://localhost:8000/api/v1
+
 ```
 
 ---
@@ -37,12 +41,18 @@ Converte a consulta em linguagem natural do usuário em vetores matemáticos e r
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
 | `pergunta` | `string` | Sim | A query do usuário em linguagem natural. |
+| `tipo_producao` | `string` | Não | Filtra a busca vetorial por um tipo específico (ex: `ARTIGO PUBLICADO`). |
+| `ano` | `integer` | Não | Filtra a busca por um ano exato de publicação. |
+| `instituicao_id` | `integer` | Não | Restringe a busca semântica a pesquisadores de uma instituição específica. |
+| `areas` | `array[int]` | Não | Lista de IDs de subáreas para restringir o escopo da busca vetorial. |
 
 **Exemplo de Request:**
 
 ```json
 {
-  "pergunta": "Uso de inteligência artificial na educação e análise de editais"
+  "pergunta": "Uso de inteligência artificial na educação e análise de editais",
+  "ano": 2025,
+  "tipo_producao": "ARTIGO PUBLICADO"
 }
 
 ```
@@ -326,7 +336,7 @@ Retorna os metadados de perfil unificados ao portfólio acadêmico completo do p
 
 ### 5.1 Listagem Global de Produções (Busca Avançada Combinada)
 
-O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o empilhamento cumulativo de todos os filtros de negócio.
+O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o empilhamento cumulativo de todos os filtros de negócio, incluindo a busca textual avançada.
 
 * **Rota:** `GET /producoes`
 * **Tags:** `Produções`
@@ -335,6 +345,7 @@ O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o 
 
 | Campo | Tipo | Padrão | Descrição |
 | --- | --- | --- | --- |
+| `termo` | `string` | `null` | **Busca textual (Full-Text Search)** aplicada aos títulos das produções. |
 | `pagina` | `integer` | `1` | Índice da página. |
 | `tamanho_pagina` | `integer` | `20` | Registros por página. |
 | `tipo_producao` | `string` | `null` | String exata (Ex: `ARTIGO PUBLICADO`, `TRABALHO EM EVENTOS`). |
@@ -342,7 +353,7 @@ O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o 
 | `instituicao_id` | `integer` | `null` | Restringe produções publicadas por autores vinculados àquela instituição. |
 | `areas` | `array[int]` | `null` | Restringe produções cujos autores pertençam àquelas subáreas específicas. |
 
-**Exemplo Completo de Query:** `GET /api/v1/producoes?pagina=1&ano=2025&instituicao_id=3&areas=28&areas=36`
+**Exemplo Completo de Query:** `GET /api/v1/producoes?termo=Inteligência&pagina=1&ano=2025&instituicao_id=3&areas=28`
 
 **Resposta de Sucesso (200 OK):**
 
@@ -399,19 +410,46 @@ Retorna o mapeamento completo e granular de uma única publicação a partir de 
 
 ---
 
+## 📊 6. Exportação e BI (Business Intelligence)
+
+### 6.1 Exportar Produções em CSV
+
+Gera e retorna um arquivo `.csv` multidimensional formatado especificamente para ingestão em ferramentas analíticas (como o Power BI).
+
+* **Rota:** `GET /exportacoes/producoes.csv`
+* **Tags:** `Exportações`
+
+#### Parâmetros de Query (URL)
+
+Este endpoint aceita os mesmos filtros de negócio da listagem de produções (item 5.1) para exportações segmentadas:
+
+| Campo | Tipo | Descrição |
+| --- | --- | --- |
+| `termo`, `tipo_producao`, `ano`, `instituicao_id`, `areas` | Misto | Filtros opcionais para segmentar o *dataset* do CSV. |
+
+**Exemplo de URL:** `GET /api/v1/exportacoes/producoes.csv?ano=2025&tipo_producao=ARTIGO PUBLICADO`
+
+**Resposta de Sucesso (200 OK):**
+
+* **Content-Type:** `text/csv; charset=utf-8`
+* **Payload:** Download de arquivo binário estruturado (Ex: `producoes_export.csv`).
+
+---
+
 ## 🚫 Tratamento de Respostas de Erro Padronizadas
 
 O FastAPI intercepta e padroniza as falhas do ecossistema mapeando-as sob os seguintes HTTP Status Codes:
 
 * **`404 Not Found`**
+
 ```json
 { "detail": "Recurso solicitado não encontrado na base de dados LattesHub." }
 
 ```
 
-
 * **`422 Unprocessable Entity` (Erro de Validação)**
 Injetado automaticamente pelo framework se o front-end violar a tipagem ou os limites de validação estipulados.
+
 ```json
 {
   "detail": [
@@ -425,9 +463,9 @@ Injetado automaticamente pelo framework se o front-end violar a tipagem ou os li
 
 ```
 
-
 * **`500 Internal Server Error`**
 Disparado caso ocorra um estouro de timeout transacional ou quebra inesperada na persistência com o PostgreSQL.
+
 ```json
 { "detail": "Erro interno ao processar a operação no banco de dados." }
 
