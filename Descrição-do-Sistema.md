@@ -73,7 +73,7 @@ O projeto transforma os XMLs em:
 | RNF01 | O sistema deve utilizar Docker Compose                     |
 | RNF02 | O banco deve utilizar PostgreSQL com pgvector              |
 | RNF03 | O back-end deve utilizar Python + FastAPI                  |
-| RNF04 | O front-end deve utilizar Next.js                          |
+| RNF04 | O front-end deve utilizar Angular                          |
 | RNF05 | O sistema deve suportar consultas vetoriais                |
 | RNF06 | As APIs devem seguir padrão REST                           |
 | RNF07 | O sistema deve possuir baixa latência em buscas            |
@@ -143,8 +143,8 @@ flowchart LR
 3. O pipeline extrai os dados;
 4. O sistema transforma os dados;
 5. Os dados são inseridos no PostgreSQL;
-6. Os embeddings são gerados;
-7. Os vetores são armazenados.
+6. Os embeddings são gerados; latteshub-embeddings
+7. Os vetores são armazenados. latteshub-embeddings
 
 ## Fluxos Alternativos
 
@@ -323,8 +323,8 @@ pgvector
 
 ## Tecnologias
 
-* Next.js;
-* React;
+* Angular;
+* TypeScript;
 * TailwindCSS;
 
 ---
@@ -346,7 +346,7 @@ pgvector
 
 # Arquitetura Geral
 
-<img width="880" height="501" alt="image" src="https://github.com/user-attachments/assets/6fa90373-2fad-4c5a-87fb-e37a97c3d8e2" />
+<img width="1000" height="500" alt="image" src="https://github.com/user-attachments/assets/9df6d6ed-43d3-4f49-af7f-c08a93ccb38a" />
 
 ---
 
@@ -490,5 +490,5 @@ O sistema utilizará arquitetura híbrida:
 Os embeddings serão gerados a partir de:
 
 ```text
-Título + Resumo + Palavras-chave
+Título das publicações, visto que não temos resumos disponíveis para concatenação!
 ```
