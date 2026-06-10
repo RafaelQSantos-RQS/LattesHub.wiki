@@ -45,6 +45,9 @@ Converte a consulta em linguagem natural do usuário em vetores matemáticos e r
 | `ano` | `integer` | Não | Filtra a busca por um ano exato de publicação. |
 | `instituicao_id` | `integer` | Não | Restringe a busca semântica a pesquisadores de uma instituição específica. |
 | `areas` | `array[int]` | Não | Lista de IDs de subáreas para restringir o escopo da busca vetorial. |
+| `qualis_estrato` | `string` | Não | Filtra produções por estrato Qualis do periódico, por exemplo `A1`, `A2`, `B1` ou `B2`. |
+
+Quando `qualis_estrato` é informado, a busca semântica continua ordenando por similaridade vetorial, mas considera apenas produções cujo `issn` possui correspondência na tabela `qualis_periodicos` com o estrato solicitado. Quando o filtro não é informado, o endpoint preserva o comportamento anterior e apenas enriquece cada resultado com dados Qualis quando houver correspondência por ISSN.
 
 **Exemplo de Request:**
 
@@ -52,7 +55,8 @@ Converte a consulta em linguagem natural do usuário em vetores matemáticos e r
 {
   "pergunta": "Uso de inteligência artificial na educação e análise de editais",
   "ano": 2025,
-  "tipo_producao": "ARTIGO PUBLICADO"
+  "tipo_producao": "ARTIGO PUBLICADO",
+  "qualis_estrato": "A1"
 }
 
 ```
@@ -68,7 +72,10 @@ Converte a consulta em linguagem natural do usuário em vetores matemáticos e r
       "tipo_producao": "ARTIGO PUBLICADO",
       "ano": 2025,
       "pesquisador_nome": "Eduardo Manuel de Freitas Jorge",
-      "score": 87.45
+      "score": 87.45,
+      "qualis_estrato": "A1",
+      "qualis_area_avaliacao": "Computação",
+      "qualis_titulo": "Revista Brasileira de Inteligência Artificial"
     }
   ]
 }
