@@ -137,3 +137,30 @@ Para validar se o motor de busca está a recuperar os artigos corretamente via l
 docker exec -it latteshub-backend python app/scripts/buscar_artigos.py
 
 ```
+---
+
+## Seed de Embeddings para Reuso
+
+O serviço `latteshub-embeddings` agora usa um seed versionado em `database/seed/vetores_seed.csv` para evitar nova cobrança da OpenAI quando a mesma base de XMLs for carregada em outra máquina.
+
+Fluxo atual:
+
+1. O Apache Hop popula `producoes`.
+2. O serviço de embeddings tenta importar `database/seed/vetores_seed.csv` usando uma chave natural composta por `lattes_id`, `tipo_producao`, `titulo` e `ano`.
+3. Se todos os artigos já estiverem cobertos pelo seed, nenhuma chamada é feita para a OpenAI.
+4. Se houver artigos novos, somente o delta pendente é enviado para `text-embedding-3-small`.
+5. Ao final, o seed é reexportado com os vetores existentes.
+
+Comando manual recomendado:
+
+```bash
+docker compose --profile etl run --rm embeddings
+```
+
+Para validar idempotência sem reiniciar dependências:
+
+```bash
+docker compose --profile etl run --no-deps --rm embeddings
+```
+
+No estado versionado em 2026-06-10, o seed contém 494 vetores para 494 artigos publicados.

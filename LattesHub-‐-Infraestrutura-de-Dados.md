@@ -244,3 +244,10 @@ Para garantir que o banco subiu corretamente e o ETL foi bem sucedido, acesse o 
 docker exec -it latteshub_db psql -U postgres -d DB_LATTES_HUB -c "SELECT p.ano, q.estrato, p.titulo FROM producoes p LEFT JOIN qualis_periodicos q ON p.issn = q.issn LIMIT 5;"
 
 ```
+---
+
+## Seed de Embeddings
+
+A pasta `database/seed/` armazena `vetores_seed.csv`, um cache versionado dos embeddings gerados para a base atual. Durante `docker compose --profile etl up --build` ou `docker compose --profile etl run --rm embeddings`, o serviço de embeddings importa esse arquivo antes de chamar a OpenAI. Isso permite popular a tabela `vetores` em outra máquina sem novo gasto de créditos quando os XMLs são os mesmos.
+
+Se houver novas produções sem vetor, o serviço gera apenas o delta pendente e reexporta o seed atualizado.
