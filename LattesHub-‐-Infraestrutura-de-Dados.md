@@ -6,16 +6,28 @@ Bem-vindo à documentação de infraestrutura do LattesHub. Este projeto utiliza
 
 ```plaintext
 LattesHub/
+├── backend/
+│   ├── app/             # Aplicacao FastAPI (rotas, servicos, schemas)
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── src/             # Aplicacao Angular (paginas, componentes, servicos)
+│   └── Dockerfile       # Build Angular + Nginx
 ├── database/
-│   ├── apache_hop/      # Configurações, Pipelines (.hpl) e Workflows (.hwf) do ETL
+│   ├── apache_hop/      # Configuracoes, Pipelines (.hpl) e Workflows (.hwf) do ETL
 │   ├── data/
-│   │   ├── lattes/      # Arquivos XML de origem (Currículos Lattes)
-│   │   └── qualis/      # Arquivo CSV oficial do Qualis Periódicos (CAPES)
-│   ├── Dockerfile       # Configuração da imagem (Postgres + pgvector)
-│   └── init.sql         # Script de criação de tabelas, índices, views e RLS
-├── .env.example         # Modelo de variáveis de ambiente
-├── .gitignore           # Proteção de arquivos sensíveis
-└── docker-compose.yml   # Orquestrador dos containers (DB e ETL)
+│   │   ├── lattes/      # Arquivos XML de origem (Curriculos Lattes)
+│   │   └── qualis/      # Arquivo CSV oficial do Qualis Periodicos (CAPES)
+│   └── seed/
+│       └── vetores_seed.csv  # Cache versionado de embeddings
+├── analytics/
+│   └── dashboard_bi.ipynb  # Dashboard analitico JupyterLab
+├── docs/
+│   └── deploy.md        # Guia de deploy (Render + Docker Compose)
+├── .env.example         # Modelo de variaveis de ambiente
+├── .gitignore           # Protecao de arquivos sensiveis
+├── docker-compose.yml   # Orquestrador dos containers
+└── docker-compose.prod.yml  # Compose de producao
 
 ```
 
@@ -32,61 +44,75 @@ FROM pgvector/pgvector:pg17
 COPY init.sql /docker-entrypoint-initdb.d/init.sql
 
 EXPOSE 5432
-
 ```
 
 ### 2. `docker-compose.yml`
 
-Gerencia o ciclo de vida dos containers, a rede interna e a persistência dos dados. Inclui tanto o serviço do banco de dados quanto o motor de ETL (Apache Hop).
+Orquestra o ciclo de vida dos containers. O banco e gerenciado no **Supabase** (opcao padrao); o Docker Compose roda backend, frontend, ETL e embeddings. Um perfil `local-db` existe para rodar PostgreSQL localmente.
 
 ```yaml
 services:
-  db:
-    build: ./database
-    container_name: latteshub_db
-    restart: always
-    environment:
-      - POSTGRES_USER=${DB_USER}
-      - POSTGRES_PASSWORD=${DB_PASSWORD}
-      - POSTGRES_DB=${DB_NAME}
+  backend:
+    build: ./backend
+    container_name: latteshub-backend
     ports:
-      - "${DB_PORT_EXTERNAL}:5432"
-    volumes:
-      - pg_data:/var/lib/postgresql/data
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
 
-  hop:
-    image: apache/hop:latest
-    container_name: lattes_hub_etl
+  frontend:
+    build: ./frontend
+    container_name: latteshub-frontend
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
     depends_on:
-      - db
+      - backend
+
+  hop:  # profile: etl
+    image: apache/hop:latest
+    container_name: latteshub-etl
     profiles:
       - etl
     volumes:
       - ./database/apache_hop:/project
       - ./database/data:/project/data
-    environment:
-      - HOP_PROJECT_FOLDER=/project
-      - HOP_PROJECT_NAME=LattesHub
-      - HOP_FILE_PATH=/project/metadata/workflows/workflow_master.hwf
-      - HOP_RUN_CONFIG=local
-      - HOP_LOG_LEVEL=Basic
 
-volumes:
-  pg_data:
+  embeddings:  # profile: etl
+    container_name: latteshub-embeddings
+    profiles:
+      - etl
+    depends_on:
+      hop:
+        condition: service_completed_successfully
 
+  db:  # profile: local-db (opcional)
+    build: ./database
+    container_name: latteshub-db
+    profiles:
+      - local-db
+    ports:
+      - "${DB_PORT_EXTERNAL:-5437}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
 
 ```
 
 ### 3. `.env.example`
 
-Crie um arquivo `.env` na raiz do projeto baseado neste modelo para injetar as credenciais com segurança.
+Crie um arquivo `.env` na raiz do projeto baseado neste modelo. A variavel mais importante e `DATABASE_URL`, que aponta para o **Supabase** (padrao) ou para o banco local.
 
 ```plaintext
-DB_USER=seu_user_aqui
-DB_PASSWORD=sua_senha_aqui
-DB_NAME=DB_LATTES_HUB
-DB_PORT_EXTERNAL=5437
+# Banco gerenciado (Supabase - padrao de producao e desenvolvimento)
+DATABASE_URL=postgresql://postgres.<project-ref>:<senha>@aws-X-sa-east-1.pooler.supabase.com:5432/postgres
+DB_SSLMODE=require
 
+# IA
+OPENAI_API_KEY=sk-...
+
+# App
+APP_ENV=development
+BACKEND_CORS_ORIGINS=http://localhost:4200
 ```
 
 ## 🗄️ Modelagem do Banco de Dados (`init.sql`)
@@ -197,53 +223,51 @@ O arquivo principal é o `workflow_master.hwf`, que orquestra a seguinte sequên
 
 ## 🚀 Como Rodar o Projeto Localmente
 
-### Pré-requisitos
+### Pre-requisitos
 
 * Docker e Docker Compose instalados.
+* Conta no Supabase com projeto criado (banco gerenciado) **OU** PostgreSQL local via profile `local-db`.
+* Chave `OPENAI_API_KEY` valida para gerar embeddings.
 
 ### Passo a Passo
 
-**1. Clonar o repositório:**
+**1. Clonar o repositorio:**
 
 ```bash
-git clone [https://github.com/seu-usuario/LattesHub.git](https://github.com/seu-usuario/LattesHub.git)
+git clone https://github.com/RafaelQSantos-RQS/LattesHub.git
 cd LattesHub
-
 ```
 
-**2. Configurar variáveis de ambiente:**
-Copie o arquivo de exemplo e ajuste as senhas e portas.
+**2. Configurar variaveis de ambiente:**
 
 ```bash
 cp .env.example .env
-
+# Edite .env e preencha DATABASE_URL (Supabase) e OPENAI_API_KEY
 ```
 
-**3. Subir a infraestrutura do Banco de Dados:**
-O comando abaixo constrói a imagem com o `pgvector` e executa o `init.sql` na primeira vez.
+**3. Subir o ambiente completo com ETL (carga inicial):**
 
 ```bash
-docker compose up -d db --build
-
+docker compose --profile etl up --build
 ```
 
-*(Aguarde cerca de 10 segundos para o banco inicializar e aceitar conexões).*
-
-**4. Executar a Carga de Dados (Pipeline ETL):**
-Rode o container efêmero do Apache Hop para ler os XMLs/CSVs e preencher as tabelas do banco.
+**4. Desenvolvimento dia a dia (sem ETL):**
 
 ```bash
-docker compose run --rm hop
-
+docker compose up
+# Frontend: http://localhost:4200
+# Backend:  http://localhost:8000
+# Swagger:  http://localhost:8000/docs
 ```
 
-**5. Validar a Estrutura e os Dados:**
-Para garantir que o banco subiu corretamente e o ETL foi bem sucedido, acesse o terminal do Postgres:
+**5. Validar dados no banco:**
 
 ```bash
-docker exec -it latteshub_db psql -U postgres -d DB_LATTES_HUB -c "SELECT p.ano, q.estrato, p.titulo FROM producoes p LEFT JOIN qualis_periodicos q ON p.issn = q.issn LIMIT 5;"
-
+# Via Supabase SQL Editor:
+SELECT count(*) FROM producoes;
+SELECT count(*) FROM vetores;
 ```
+
 ---
 
 ## Seed de Embeddings

@@ -1,15 +1,18 @@
 ## Visão Geral
 
-O sistema proposto consiste em uma plataforma inteligente de busca e análise de produções científicas de pesquisadores a partir dos dados do Currículo Lattes, utilizando técnicas de:
+O sistema consiste em uma plataforma inteligente de busca e análise de produções científicas de pesquisadores a partir dos dados do Currículo Lattes, utilizando técnicas de:
 
 * Full-Text Search (FTS) com PostgreSQL;
 * Busca Semântica baseada em embeddings vetoriais;
-* Modelos de Linguagem (LLMs);
+* Agente conversacional de IA para consultas em linguagem natural;
 * ETL automatizado;
 * APIs REST;
-* Visualização analítica em Power BI.
+* Painel de indicadores analíticos integrado ao frontend;
+* Exportação CSV para Power BI e ferramentas analíticas.
 
-O sistema terá como principal objetivo permitir que usuários realizem pesquisas avançadas sobre produções científicas, pesquisadores, áreas de atuação e eventos acadêmicos, utilizando tanto buscas literais quanto buscas semânticas baseadas em Inteligência Artificial Generativa.
+O sistema permite que usuários realizem pesquisas avançadas sobre produções científicas, pesquisadores, áreas de atuação e eventos acadêmicos, utilizando tanto buscas literais quanto buscas semânticas baseadas em Inteligência Artificial Generativa.
+
+**Deploy em produção:** [https://latteshub-frontend.onrender.com](https://latteshub-frontend.onrender.com) (Render + Supabase)
 
 ---
 
@@ -60,9 +63,10 @@ O projeto transforma os XMLs em:
 | US05 | Como usuário, desejo filtrar resultados por tipo de produção              | O sistema deve permitir filtros como Artigos, Eventos e Livros           |
 | US06 | Como administrador, desejo gerar embeddings automaticamente               | O sistema deve criar e armazenar vetores no pgvector                     |
 | US07 | Como analista, desejo exportar dados analíticos em CSV                    | O sistema deve gerar arquivos CSV multidimensionais                      |
-| US08 | Como gestor, desejo visualizar dashboards no Power BI                     | O CSV deve possuir estrutura dimensional adequada                        |
+| US08 | Como gestor, desejo visualizar indicadores no painel analítico            | O painel `/indicadores` deve exibir KPIs, gráficos e filtros combinados  |
 | US09 | Como desenvolvedor, desejo APIs desacopladas                              | O sistema deve disponibilizar APIs REST documentadas                     |
-| US10 | Como usuário, desejo acessar a plataforma via navegador                   | O front-end deve ser responsivo e funcional                              |
+| US10 | Como usuário, desejo acessar a plataforma via navegador                   | O front-end deve ser responsivo, funcional e disponível publicamente     |
+| US11 | Como usuário, desejo interagir com um agente de IA                        | A página `/agente` deve responder perguntas baseadas na base de dados    |
 
 ---
 
@@ -325,7 +329,19 @@ pgvector
 
 * Angular;
 * TypeScript;
-* TailwindCSS;
+* SCSS (CSS nativo);
+
+## Páginas disponíveis
+
+| Rota | Descrição |
+| ---- | --------- |
+| `/` | Home com estatísticas reais do banco |
+| `/explorar` | Busca com filtros facetados |
+| `/producoes/:id` | Detalhe da produção |
+| `/pesquisadores/:id` | Perfil do pesquisador |
+| `/indicadores` | Painel analítico com KPIs e gráficos |
+| `/agente` | Agente conversacional de IA |
+| `/sobre` | Sobre o projeto |
 
 ---
 
@@ -333,14 +349,14 @@ pgvector
 
 ## Responsabilidades
 
-* Dashboards;
-* KPIs;
-* Visualizações OLAP;
-* Relatórios.
+* Dashboards e KPIs integrados ao frontend Angular;
+* Exportação CSV para ferramentas externas;
+* Relatórios segmentados por período, tipo, área e instituição.
 
 ## Tecnologias
 
-* Power BI;
+* **Painel nativo Angular** (`/indicadores`) — primário;
+* **Power BI / JupyterLab** (via CSV export) — secundário;
 
 ---
 
@@ -487,8 +503,6 @@ O sistema utilizará arquitetura híbrida:
 
 ## Estratégia Vetorial
 
-Os embeddings serão gerados a partir de:
+Os embeddings são gerados a partir de um texto composto que combina: título, título em inglês, tipo de produção, natureza, ano, idioma, revista/veículo, evento, áreas do pesquisador e palavras-chave (quando disponíveis). O modelo utilizado é `text-embedding-3-small` da OpenAI (1536 dimensões), com índice HNSW via pgvector para busca por distância de cosseno.
 
-```text
-Título das publicações, visto que não temos resumos disponíveis para concatenação!
-```
+Um seed versionado em `database/seed/vetores_seed.csv` permite popular embeddings em novas máquinas sem novos gastos de créditos OpenAI.

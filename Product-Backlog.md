@@ -2,7 +2,9 @@
 
 ## Visao do Produto
 
-O LattesHub e uma plataforma de busca e analise de producoes cientificas a partir de curriculos Lattes em XML. O produto deve orquestrar o ETL dos dados, persistir informacoes em banco relacional e vetorial, disponibilizar uma API REST, permitir buscas textuais e semanticas em uma interface web e gerar dados analiticos para consumo no Power BI.
+O LattesHub e uma plataforma de busca e analise de producoes cientificas a partir de curriculos Lattes em XML. O produto deve orquestrar o ETL dos dados, persistir informacoes em banco relacional e vetorial, disponibilizar uma API REST, permitir buscas textuais e semanticas em uma interface web e gerar dados analiticos para consumo em ferramentas de BI.
+
+**Deploy em producao:** https://latteshub-frontend.onrender.com (Render + Supabase)
 
 ## Objetivos do Produto
 
@@ -45,7 +47,7 @@ O LattesHub e uma plataforma de busca e analise de producoes cientificas a parti
 | PB19 | Must | Backend/API | Como usuario, quero filtrar resultados por tipo de producao para refinar minha pesquisa. | API aceita filtros como artigos, eventos e livros; filtros podem ser combinados com busca textual ou semantica; resultados preservam ordenacao adequada. | 5 SP |
 | PB20 | Must | Backend/API | Como desenvolvedor, quero documentar a API para que o front-end consiga consumi-la corretamente. | Swagger/OpenAPI disponivel; pagina ou secao de documentacao publicada; exemplos de requisicao e resposta para endpoints principais. | 3 SP |
 | PB21 | Must | Backend/API | Como equipe, queremos testes para demonstrar a solucao de backend. | Testes cobrem CRUD basico, listagem de producoes por pesquisador, busca textual e busca semantica com mock quando necessario; instrucoes de execucao documentadas. | 8 SP |
-| PB22 | Must | Frontend | Como usuario, quero acessar a plataforma pelo navegador para realizar consultas. | Aplicacao Next.js executa localmente; tela principal possui campo de busca, selecao de modo textual/semantico e area de resultados; layout responsivo. | 8 SP |
+| PB22 | Must | Frontend | Como usuario, quero acessar a plataforma pelo navegador para realizar consultas. | Aplicacao Angular executa localmente e em producao (Render); tela principal possui campo de busca, selecao de modo textual/semantico e area de resultados; layout responsivo. | 8 SP |
 | PB23 | Must | Frontend | Como usuario, quero visualizar resultados de busca com informacoes relevantes das producoes. | Cada resultado exibe titulo, tipo, ano, pesquisador e resumo quando disponivel; estados de carregamento, vazio e erro implementados. | 5 SP |
 | PB24 | Must | Frontend | Como usuario, quero aplicar filtros por tipo de producao para navegar melhor pelos resultados. | Interface permite selecionar tipos de producao; filtros atualizam a busca; filtros ativos ficam visiveis e podem ser limpos. | 5 SP |
 | PB25 | Should | Frontend | Como usuario, quero abrir detalhes do pesquisador para entender sua producao cientifica. | Tela ou painel de detalhes mostra dados do pesquisador, instituicao, areas e lista de producoes; navegacao de retorno clara. | 5 SP |
@@ -55,7 +57,7 @@ O LattesHub e uma plataforma de busca e analise de producoes cientificas a parti
 | PB29 | Must | Entrega e Demonstracao | Como equipe, queremos gravar um video demonstrando a solucao para evidenciar o funcionamento do produto. | Video apresenta fluxo de busca, filtros, detalhes de resultados e integracao com API; link publicado no Git/wiki. | 3 SP |
 | PB30 | Must | Entrega e Demonstracao | Como equipe, queremos apresentar todos os artefatos finais do projeto para avaliacao. | Wiki consolidada; codigo no Git; artefatos Scrum publicados; API, frontend, ETL e Power BI demonstraveis. | 5 SP |
 | PB31 | Should | Divulgacao Tecnica | Como equipe, queremos publicar artigos no LinkedIn explicando aprendizados e solucoes tecnicas do projeto. | Artigos cobrem FTS, NLP/FastAPI ou solucao final; links registrados na wiki. | 3 SP |
-| PB32 | Could | Evolucao | Como usuario, quero uma resposta generativa baseada nos resultados recuperados para evoluir o sistema para RAG. | Plano tecnico documentado; endpoint experimental ou prototipo opcional; nao bloqueia busca semantica principal. | 8 SP |
+| PB32 | ✅ Done | Evolucao | Como usuario, quero uma resposta generativa baseada nos resultados recuperados para evoluir o sistema para RAG. | Pagina `/agente` implementada e disponivel em producao; agente responde perguntas em linguagem natural baseado na base de dados via busca semantica e LLM. | 8 SP |
 
 ## Sugestao de Organizacao por Sprints
 

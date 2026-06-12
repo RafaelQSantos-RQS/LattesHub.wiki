@@ -437,10 +437,67 @@ Este endpoint aceita os mesmos filtros de negócio da listagem de produções (i
 
 **Exemplo de URL:** `GET /api/v1/exportacoes/producoes.csv?ano=2025&tipo_producao=ARTIGO PUBLICADO`
 
+
+**Exemplo de URL:** `GET /api/v1/exportacoes/producoes.csv?ano=2025&tipo_producao=ARTIGO PUBLICADO`
+
 **Resposta de Sucesso (200 OK):**
 
 * **Content-Type:** `text/csv; charset=utf-8`
 * **Payload:** Download de arquivo binário estruturado (Ex: `producoes_export.csv`).
+
+---
+
+## 📊 7. Domínio: Indicadores Analíticos
+
+### 7.1 Resumo dos Indicadores (Dashboard)
+
+Agrega KPIs e séries temporais para alimentar o painel `/indicadores` do frontend. Aceita múltiplos filtros combinados enviados como parâmetros repetidos na query string.
+
+* **Rota:** `GET /indicadores/resumo`
+* **Tags:** `Indicadores`
+
+#### Parâmetros de Query (URL)
+
+| Campo | Tipo | Descrição |
+| --- | --- | --- |
+| `ano_inicio` | `integer` | Início do intervalo de anos. |
+| `ano_fim` | `integer` | Fim do intervalo de anos. |
+| `tipo_producao` | `array[str]` | Multi-seleção de tipos (ex: `ARTIGO PUBLICADO`). |
+| `grande_area` | `array[str]` | Multi-seleção de grandes áreas CNPq. |
+| `instituicao` | `array[str]` | Multi-seleção de nomes de instituições. |
+| `qualis_estrato` | `array[str]` | Multi-seleção de estratos Qualis. |
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "total_producoes": 1240,
+  "total_pesquisadores": 87,
+  "producoes_por_ano": [{"ano": 2023, "total": 312}],
+  "top_areas": [{"area": "Ciência da Computação", "total": 420}],
+  "por_tipo": [{"tipo": "ARTIGO PUBLICADO", "total": 780}],
+  "qualis_distribuicao": [{"estrato": "A1", "total": 145}],
+  "top_instituicoes": [{"instituicao": "UFBA", "total": 310}]
+}
+```
+
+### 7.2 Opções de Filtro para o Painel
+
+Retorna as listas de valores disponíveis para popular os seletores de filtro da página de indicadores.
+
+* **Rota:** `GET /indicadores/filtros`
+* **Tags:** `Indicadores`
+
+**Resposta de Sucesso (200 OK):**
+
+```json
+{
+  "grandes_areas": ["CIENCIAS EXATAS E DA TERRA", "CIENCIAS HUMANAS"],
+  "instituicoes": ["UNIVERSIDADE DO ESTADO DA BAHIA"],
+  "tipos_producao": ["ARTIGO PUBLICADO", "TRABALHO EM EVENTOS"],
+  "anos": [2020, 2021, 2022, 2023, 2024, 2025]
+}
+```
 
 ---
 
