@@ -45,9 +45,9 @@ Converte a consulta em linguagem natural do usuário em vetores matemáticos e r
 | `ano` | `integer` | Não | Filtra a busca por um ano exato de publicação. |
 | `instituicao_id` | `integer` | Não | Restringe a busca semântica a pesquisadores de uma instituição específica. |
 | `areas` | `array[int]` | Não | Lista de IDs de subáreas para restringir o escopo da busca vetorial. |
-| `qualis_estrato` | `string` | Não | Filtra produções por estrato Qualis do periódico, por exemplo `A1`, `A2`, `B1` ou `B2`. |
+| `qualis_estrato` | `string` | Não | Filtra produções por estrato Qualis do periódico, por exemplo `A1`, `A2`, `B1` ou `B2`, ou por `Sem Qualis`. |
 
-Quando `qualis_estrato` é informado, a busca semântica continua ordenando por similaridade vetorial, mas considera apenas produções cujo `issn` possui correspondência na tabela `qualis_periodicos` com o estrato solicitado. Quando o filtro não é informado, o endpoint preserva o comportamento anterior e apenas enriquece cada resultado com dados Qualis quando houver correspondência por ISSN.
+Quando `qualis_estrato` é informado, a busca semântica continua ordenando por similaridade vetorial, mas considera apenas produções cujo `issn` possui correspondência na tabela `qualis_periodicos` com o estrato solicitado. O valor `Sem Qualis` retorna produções sem estrato Qualis associado. Quando o filtro não é informado, o endpoint preserva o comportamento anterior e apenas enriquece cada resultado com dados Qualis quando houver correspondência por ISSN.
 
 **Exemplo de Request:**
 
@@ -359,6 +359,7 @@ O endpoint mais robusto para a consolidação de dados da plataforma. Suporta o 
 | `ano` | `integer` | `null` | Ano específico da publicação. |
 | `instituicao_id` | `integer` | `null` | Restringe produções publicadas por autores vinculados àquela instituição. |
 | `areas` | `array[int]` | `null` | Restringe produções cujos autores pertençam àquelas subáreas específicas. |
+| `qualis_estrato` | `string` | `null` | Restringe produções por estrato Qualis ou por `Sem Qualis`. |
 
 **Exemplo Completo de Query:** `GET /api/v1/producoes?termo=Inteligência&pagina=1&ano=2025&instituicao_id=3&areas=28`
 
@@ -432,7 +433,7 @@ Este endpoint aceita os mesmos filtros de negócio da listagem de produções (i
 
 | Campo | Tipo | Descrição |
 | --- | --- | --- |
-| `termo`, `tipo_producao`, `ano`, `instituicao_id`, `areas` | Misto | Filtros opcionais para segmentar o *dataset* do CSV. |
+| `termo`, `tipo_producao`, `ano`, `instituicao_id`, `areas`, `qualis_estrato` | Misto | Filtros opcionais para segmentar o *dataset* do CSV. |
 
 **Exemplo de URL:** `GET /api/v1/exportacoes/producoes.csv?ano=2025&tipo_producao=ARTIGO PUBLICADO`
 
